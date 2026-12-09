@@ -1,4 +1,4 @@
-# biubiu便签
+# BiuBiu便签
 
 macOS 桌面便签。原生 SwiftUI + AppKit，菜单栏常驻，每条便签是一个独立的悬浮窗口——贴在屏幕边缘会自己侧移出去，只留一条圆角边，随时能再拉出来。
 
@@ -29,8 +29,8 @@ macOS 桌面便签。原生 SwiftUI + AppKit，菜单栏常驻，每条便签是
 需要 macOS 14+ 与 Xcode 命令行工具。
 
 ```bash
-./build.sh                    # 编译并打包出 dist/biubiu便签.app
-open "dist/biubiu便签.app"     # 启动
+./build.sh                    # 编译并打包出 dist/BiuBiu便签.app
+open "dist/BiuBiu便签.app"     # 启动
 ```
 
 首次启动会自动创建一条欢迎便签。
@@ -44,7 +44,7 @@ open "dist/biubiu便签.app"     # 启动
 | 新建便签 | `⌥⌘N` |
 | 收起 / 展开全部窗口 | `⌥⌘H` |
 
-其余操作都在菜单栏面板和窗口右上角。
+其余操作都在菜单栏下拉菜单和窗口右上角。
 
 ## 用法速览
 
@@ -59,7 +59,7 @@ open "dist/biubiu便签.app"     # 启动
 | 单条提醒 | 清单每行最右侧的小铃铛 → 同一套时间选项，只提醒这一条 |
 | 删除一条任务 | 鼠标悬停该行 → 右侧 ✕ |
 | 关闭窗口 | 右上角 ✕（便签仍留在菜单栏列表） |
-| 彻底删除 | 菜单栏列表里的垃圾桶，或窗口内右键 → 删除 |
+| 彻底删除 | 菜单栏图标 → 删除便签 → 选那条，或窗口内右键 → 删除 |
 
 详细说明（含多桌面行为、提醒不弹的排查）见 [docs/使用指南.md](docs/使用指南.md)。
 
@@ -82,14 +82,14 @@ open "dist/biubiu便签.app"     # 启动
 
 ```
 Sources/StickyNotes/
-  StickyNotesApp.swift       入口，MenuBarExtra 菜单栏场景
+  StickyNotesApp.swift       入口，只留一个占位的 Settings 场景
   AppDelegate.swift          启动流程、全局快捷键注册
   Note.swift                 便签模型（文字/清单条目/提醒）+ 六套配色
   NoteStore.swift            内存状态 + JSON 持久化（内容与布局分文件）
   NoteWindowManager.swift    便签窗口的打开/关闭/新建/删除
   NoteWindowController.swift 单条便签窗口（无标题栏样式、位置记忆、边缘缩进、层级同步）
   NoteView.swift             便签界面（工具栏 / 编辑器 / 清单 / 提醒弹窗 / 状态栏）
-  MenuBarView.swift          菜单栏下拉面板
+  StatusMenuController.swift 菜单栏图标 + 原生下拉菜单（NSStatusItem + NSMenu）
   HotKeyManager.swift        Carbon 全局快捷键（无需辅助功能权限）
   ReminderScheduler.swift    系统本地通知（整条提醒 + 单条提醒）
 Resources/

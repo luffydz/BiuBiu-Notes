@@ -1,9 +1,9 @@
 #!/bin/bash
-# 编译并打包成 /Users/luffydz/Desktop/桌面便签/dist/biubiu便签.app
+# 编译并打包成 /Users/luffydz/Desktop/桌面便签/dist/BiuBiu便签.app
 set -euo pipefail
 cd "$(dirname "$0")"
 
-APP_NAME="biubiu便签"
+APP_NAME="BiuBiu便签"
 BUNDLE_ID="com.luffydz.stickynotes"
 EXECUTABLE="StickyNotes"
 OUT_DIR="dist"

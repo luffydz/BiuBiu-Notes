@@ -69,6 +69,12 @@ enum NoteColor: String, Codable, CaseIterable, Identifiable {
         let (r, g, b) = backgroundRGB
         return NSColor(srgbRed: r, green: g, blue: b, alpha: 1)
     }
+
+    /// 菜单里那个小圆点用的颜色（和界面上的色点一致）
+    var nsSwatch: NSColor {
+        let (r, g, b) = accentRGB
+        return NSColor(srgbRed: r, green: g, blue: b, alpha: 1)
+    }
 }
 
 // MARK: - 便签形态

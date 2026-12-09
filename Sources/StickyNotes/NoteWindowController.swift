@@ -73,7 +73,7 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
 
         window.delegate = self
         window.isReleasedWhenClosed = false
-        window.title = "biubiu便签"
+        window.title = "BiuBiu便签"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         // 保留系统红绿灯（关闭/最小化/缩放），外观与系统窗口一致

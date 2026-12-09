@@ -3,9 +3,14 @@ import Carbon.HIToolbox
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
 
+    /// 菜单栏图标 + 下拉菜单（原生 NSMenu，风格和 BiuBiu Notch 一致）
+    private var statusMenu: StatusMenuController?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // 菜单栏常驻，不占 Dock
         NSApp.setActivationPolicy(.accessory)
+
+        statusMenu = StatusMenuController()
 
         registerHotKeys()
 

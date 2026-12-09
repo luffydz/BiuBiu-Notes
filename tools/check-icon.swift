@@ -1,6 +1,6 @@
 import AppKit
 
-let path = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "build/biubiu便签.app"
+let path = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "build/BiuBiu便签.app"
 let out = CommandLine.arguments.count > 2 ? CommandLine.arguments[2] : "/tmp/appicon.png"
 let icon = NSWorkspace.shared.icon(forFile: path)
 icon.size = NSSize(width: 512, height: 512)
