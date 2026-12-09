@@ -4,7 +4,7 @@ macOS 桌面便签。原生 SwiftUI + AppKit，菜单栏常驻，每条便签是
 
 免费开源，代码在 https://github.com/luffydz/BiuBiu-Notes
 
-![文字便签](docs/images/01-text-note.png)
+<img src="docs/images/00-cover.png" width="520" alt="BiuBiu便签封面">
 
 ## 特性
 
@@ -18,13 +18,13 @@ macOS 桌面便签。原生 SwiftUI + AppKit，菜单栏常驻，每条便签是
 
 ## 界面
 
-| 任务清单 | 提醒弹窗 |
+| 文字便签 | 任务清单 |
 | --- | --- |
-| ![清单](docs/images/02-checklist.png) | ![提醒](docs/images/03-reminder.png) |
+| <img src="docs/images/01-text-note.png" width="420"> | <img src="docs/images/02-checklist.png" width="420"> |
 
-| 边缘缩进 |
-| --- |
-| ![缩进](docs/images/04-dock.png) |
+| 提醒弹窗 | 边缘收起 |
+| --- | --- |
+| <img src="docs/images/03-reminder.png" width="420"> | <img src="docs/images/04-dock.png" width="420"> |
 
 ## 编译 / 运行
 
@@ -99,7 +99,7 @@ Resources/
   icon-1024.png              图标源图
 tools/
   make-icon.swift            重新生成图标（在仓库根目录执行：swift tools/make-icon.swift）
-  make-mockups.swift         重新生成文档里的界面图
+  make-mockups.swift         重新生成文档里的界面图（1080×1440，一套 5 张）
   check-icon.swift           检查系统实际读到的 app 图标
 build.sh                     编译 + 打包 + ad-hoc 签名
 ```
