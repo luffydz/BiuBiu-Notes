@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 import SwiftUI
 import Combine
 
@@ -21,8 +22,13 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
 
     // MARK: - 边缘自动缩进
 
-    /// 缩进去后留在屏幕里的那一小条（小尾巴）宽度
-    private let dockedVisibleWidth: CGFloat = 16
+    /// 收起后露在屏幕里的宽度：大约是窗口圆角的宽度，视觉上就是一条圆角边
+    private let dockedVisibleWidth: CGFloat = 12
+    /// 展开时的窗口最小尺寸
+    private static let expandedMinSize = NSSize(width: 240, height: 180)
+    /// 收起 / 展开的动画时长（对齐系统通知从屏幕边缘滑入的手感）
+    private let dockAnimationDuration: TimeInterval = 0.24
+    private let undockAnimationDuration: TimeInterval = 0.28
     /// 距离屏幕左/右边缘多近才允许自动缩进（超出这个范围就原地不动）
     private let dockThreshold: CGFloat = 48
     private enum DockSide {
@@ -36,6 +42,10 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
     /// 展开时的窗口位置，缩进去之后用它还原
     private var homeFrame: NSRect = .zero
     private var lastMouseInside = Date()
+    /// 这一次展开是"鼠标碰边缘"引起的：鼠标一离开便签就立刻收回去，不再等 1.8s
+    private var isHoverExpanded = false
+    /// 刚因为鼠标离开而收起：要等鼠标先离开边缘热区，才允许再次滑出（否则会在边缘来回抽动）
+    private var suppressHoverUntilLeave = false
     /// 刚打开的一小段时间内不自动缩进，先让人看清便签
     private var suppressDockUntil = Date.distantPast
     private var mouseTimer: Timer?
@@ -70,7 +80,7 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
         window.isMovableByWindowBackground = true
         window.isOpaque = true
         window.backgroundColor = note.color.nsBackground
-        window.minSize = NSSize(width: 240, height: 180)
+        window.minSize = NoteWindowController.expandedMinSize
         // 便签属于它所在的那个桌面：保留 .managed，才能在调度中心里被拖到别的桌面
         window.collectionBehavior = [.managed]
         window.level = note.isPinned ? .floating : .normal
@@ -145,12 +155,15 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
 
     func windowDidMove(_ notification: Notification) {
         guard !isDocked, !isAnimatingDock else { return }
+        // 用户手动拖过窗口，就当成普通窗口对待（不再鼠标一离开就收）
+        isHoverExpanded = false
         homeFrame = window.frame
         scheduleFrameSave()
     }
 
     func windowDidResize(_ notification: Notification) {
         guard !isDocked, !isAnimatingDock else { return }
+        isHoverExpanded = false
         homeFrame = window.frame
         scheduleFrameSave()
     }
@@ -199,11 +212,6 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
             || id == "com.apple.exposelauncher"
     }
 
-    /// 缩进去以后露在屏幕里的那一小条（屏幕坐标）
-    private func visibleTabRect() -> NSRect {
-        window.frame.intersection(screenVisibleFrame)
-    }
-
     private func startMouseTracking() {
         guard mouseTimer == nil else { return }
         let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
@@ -237,15 +245,33 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
         let mouse = NSEvent.mouseLocation
 
         if isDocked {
-            // 鼠标碰到露在屏幕里的那一小条 → 滑出来
-            if visibleTabRect().insetBy(dx: -8, dy: -24).contains(mouse) {
-                diag("鼠标碰到小尾巴 → undock")
-                undock()
+            // 鼠标碰到露出来的那一条 → 滑出来（命中范围放宽，免得要精确怼准）
+            let hitRect = visibleTabRect().insetBy(dx: -8, dy: -12)
+            if suppressHoverUntilLeave {
+                // 刚被鼠标"甩开"收回去：鼠标还贴在热区里，先别又滑出来
+                if !hitRect.contains(mouse) {
+                    suppressHoverUntilLeave = false
+                }
+                return
+            }
+            if hitRect.contains(mouse) {
+                diag("鼠标碰到贴边条 → undock（鼠标离开即收回）")
+                undock(hover: true)
             }
             return
         }
 
-        if window.frame.insetBy(dx: -2, dy: -2).contains(mouse) {
+        let mouseInside = window.frame.insetBy(dx: -2, dy: -2).contains(mouse)
+
+        if isHoverExpanded, !mouseInside, !window.isKeyWindow {
+            // 鼠标碰边缘滑出来的便签：鼠标离开便签区域就立刻收回，不等 1.8s
+            diag("鼠标离开便签（碰边缘展开态）→ 立即 dock")
+            lastMouseInside = Date()
+            dock()
+            return
+        }
+
+        if mouseInside {
             lastMouseInside = Date()
         } else if !window.isKeyWindow,
                   !NSApp.isActive,
@@ -266,6 +292,7 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
 
         homeFrame = frame
 
+        // 只是横向移出屏幕，窗口尺寸不变：露出来的那一条正好是窗口圆角的宽度
         var target = frame
         switch side {
         case .right:
@@ -276,13 +303,39 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
 
         isDocked = true
         dockedFrame = target
+        // 收起瞬间鼠标可能还贴在边缘热区里：等它离开后，才允许再次碰边滑出
+        isHoverExpanded = false
+        suppressHoverUntilLeave = true
         diag("dock 落位 target=\(target)")
-        // 缩起来后小尾巴要在所有桌面都能看到
+        // 收起来后这一条要在所有桌面都能看到
         setDockedCollectionBehavior(true)
-        // 直接落位，不做帧动画：动画中途切桌面会被系统打断，留下整块便签的残影
+        animateFrame(to: target, duration: dockAnimationDuration)
+    }
+
+    /// 缩在边缘时 = 所有桌面都能看到那一条；展开时 = 普通可管理窗口
+    private func setDockedCollectionBehavior(_ docked: Bool) {
+        window.collectionBehavior = docked ? [.canJoinAllSpaces, .managed] : expandedBehavior
+    }
+
+    /// 收起后露在屏幕里的那一条（屏幕坐标）
+    private func visibleTabRect() -> NSRect {
+        window.frame.intersection(screenVisibleFrame)
+    }
+
+    /// 平滑滑出 / 滑入：easeOut，手感对齐系统通知从屏幕边缘出入
+    private func animateFrame(to target: NSRect, duration: TimeInterval, completion: (() -> Void)? = nil) {
         isAnimatingDock = true
-        window.setFrame(target, display: true)
-        isAnimatingDock = false
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = duration
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            window.animator().setFrame(target, display: true)
+        }, completionHandler: { [weak self] in
+            guard let self else { return }
+            // 动画结束后精确落位，抹掉系统取整带来的像素误差
+            self.window.setFrame(target, display: true)
+            self.isAnimatingDock = false
+            completion?()
+        })
     }
 
     /// 判断这个位置靠近哪一侧边缘，不靠边就返回 nil
@@ -308,18 +361,23 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
         }
     }
 
-    private func undock() {
+    private func undock(hover: Bool = false) {
         guard isDocked else { return }
         isDocked = false
+        // 碰边缘滑出来的记为"悬停展开"：鼠标离开就立刻收回
+        isHoverExpanded = hover
+        suppressHoverUntilLeave = false
         lastMouseInside = Date()
         diag("undock home=\(homeFrame) 夹后=\(clampedToVisible(homeFrame))")
 
         // 先让它归属到用户眼前这个桌面：moveToActiveSpace 会在窗口被激活时
         // 把它挪到当前空间，而不是把当前空间切走
         window.collectionBehavior = [.moveToActiveSpace, .managed]
+
+        // 窗口本来就停在贴边那条位置，直接滑回原处
+        // （如果原来被拖成半截露在屏幕外，这里夹回可见区域）
         window.orderFront(nil)
-        // 展开时必须整块回到屏幕里：如果原来被拖成半截露在屏幕外，这里夹回可见区域
-        window.setFrame(clampedToVisible(homeFrame), display: true)
+        animateFrame(to: clampedToVisible(homeFrame), duration: undockAnimationDuration)
 
         // 注意：这里绝不做 NSApp.activate / makeKeyAndOrderFront 兜底。
         // 激活一个窗口在别的桌面上的 App，系统会直接把当前桌面切到那个窗口所在的桌面
@@ -332,13 +390,9 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
         }
     }
 
-    /// 缩在边缘时 = 所有桌面都能看到小尾巴；展开时 = 普通可管理窗口
-    /// 注意：展开状态不要加 .fullScreenAuxiliary —— 带这个标记的窗口会被系统当成
+    /// 展开状态的行为：普通可管理窗口，能被手动拖到别的桌面
+    /// 注意：不要加 .fullScreenAuxiliary —— 带这个标记的窗口会被系统当成
     /// "全屏空间附属窗口"，在调度中心的普通桌面缩略图里就不会被绘制出来
-    private func setDockedCollectionBehavior(_ docked: Bool) {
-        window.collectionBehavior = docked ? [.canJoinAllSpaces, .managed] : expandedBehavior
-    }
-
     private var expandedBehavior: NSWindow.CollectionBehavior {
         [.managed]
     }

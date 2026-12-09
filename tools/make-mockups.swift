@@ -149,8 +149,8 @@ func makeTextNote() {
         "· 交稿前再过一遍错别字",
         "· 铃铛可以设整条便签的提醒",
         "· 换成清单后，每条任务也有自己的铃铛",
-        "· 贴到屏幕边缘会自动收成一条小尾巴",
-        "· 收起后在所有桌面都能看到那条小尾巴",
+        "· 贴到屏幕边缘会自动侧移出去，只留一条圆角边",
+        "· 收起后在所有桌面都能看到那条圆角边",
     ]
     var y = contentTop - 26
     for line in lines {
@@ -320,7 +320,7 @@ func makeReminder() {
     save(ctx, "docs/images/03-reminder.png")
 }
 
-// MARK: - 图 4：边缘缩成小尾巴
+// MARK: - 图 4：边缘收起（只留圆角边）
 
 func makeDocked() {
     let w: CGFloat = 960, h: CGFloat = 460
@@ -360,8 +360,8 @@ func makeDocked() {
     text(ctx, "贴边 + 鼠标离开 1.8 秒", x: ghost.minX + 18, baseline: ghost.minY + 26, size: 11.5,
          color: color(0, 0, 0, 0.3))
 
-    // 收起后只在边缘留 16pt（主体被推到屏幕外）
-    let tab = CGRect(x: edgeX - 16, y: 150, width: 16, height: 170)
+    // 收起后只在边缘留 12pt（窗口尺寸不变，主体被横向推到屏幕外）
+    let tab = CGRect(x: edgeX - tabW_, y: 150, width: tabW_, height: 170)
     ctx.saveGState()
     ctx.setAlpha(0.45)
     ctx.addPath(rounded(CGRect(x: edgeX, y: tab.minY, width: 110, height: tab.height), 8))
@@ -377,19 +377,19 @@ func makeDocked() {
     ctx.restoreGState()
     symbol(ctx, "chevron.left", center: CGPoint(x: tab.midX, y: tab.midY), size: 9, alpha: 0.5)
 
-    text(ctx, "收起：只露 16pt", x: ghost.maxX + 26, baseline: tab.maxY + 16, size: 12,
+    text(ctx, "收起：只露 12pt", x: ghost.maxX + 26, baseline: tab.maxY + 16, size: 12,
          color: color(0, 0, 0, 0.45))
-    text(ctx, "便签主体被推到屏幕外", x: edgeX + 16, baseline: tab.maxY + 14, size: 10.5,
+    text(ctx, "主体在屏幕外·尺寸不变", x: edgeX + 16, baseline: tab.maxY + 14, size: 10.5,
          color: color(1, 1, 1, 0.85))
 
     // 说明
-    text(ctx, "贴到屏幕左/右边缘、鼠标离开 1.8 秒后，整块便签自动收成 16pt 小尾巴；", x: 52, baseline: 74, size: 12.5, color: color(0, 0, 0, 0.55))
-    text(ctx, "小尾巴在任何桌面都可见，鼠标碰到它整块滑出来，位置还原到原处。", x: 52, baseline: 48, size: 12.5, color: color(0, 0, 0, 0.55))
+    text(ctx, "贴到屏幕左/右边缘、鼠标离开 1.8 秒后，整块便签侧移出屏幕，只留一条 12pt 的圆角边；", x: 52, baseline: 74, size: 12.5, color: color(0, 0, 0, 0.55))
+    text(ctx, "圆角边在任何桌面都可见，鼠标碰到它整块滑出来；这样滑出来的便签，鼠标一离开就立刻收回。", x: 52, baseline: 48, size: 12.5, color: color(0, 0, 0, 0.55))
 
     save(ctx, "docs/images/04-dock.png")
 }
 
-let tabW_: CGFloat = 16
+let tabW_: CGFloat = 12
 
 makeTextNote()
 makeChecklist()
