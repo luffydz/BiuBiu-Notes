@@ -2,6 +2,8 @@
 
 macOS 桌面便签。原生 SwiftUI + AppKit，菜单栏常驻，每条便签是一个独立的悬浮窗口——贴在屏幕边缘会自己侧移出去，只留一条圆角边，随时能再拉出来。
 
+免费开源，代码在 https://github.com/luffydz/BiuBiu-Notes
+
 ![文字便签](docs/images/01-text-note.png)
 
 ## 特性
@@ -101,3 +103,7 @@ tools/
   check-icon.swift           检查系统实际读到的 app 图标
 build.sh                     编译 + 打包 + ad-hoc 签名
 ```
+
+## 许可证
+
+MIT 许可，免费使用、修改、分发（含商用），保留版权声明即可。详见 [LICENSE](LICENSE)。
